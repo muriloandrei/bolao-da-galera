@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bolão da Galera</title>
+<meta name="description" content="Escolha seus 3 jogos, pague pelo PIX e acompanhe quem já está dentro.">
+<!-- Prévia do link no WhatsApp: troque o nome e SEU-SITE pelo endereço do seu site -->
+<meta property="og:title" content="Bolão da Galera">
+<meta property="og:description" content="Escolhe teus 3 jogos, manda o PIX e bora ficar milionário.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://SEU-SITE.vercel.app/">
+<meta property="og:image" content="https://SEU-SITE.vercel.app/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ilustração de um grupo de amigos milionários com dinheiro voando">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://SEU-SITE.vercel.app/og.jpg">
+<meta name="theme-color" content="#0d0d14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="chuva" id="chuva" aria-hidden="true"></div>
+<div class="prazo" id="prazoBox" role="status">
+  <div class="wrap prazo-in">
+    <div><span class="prazo-tag">prazo final</span><b id="prazoData"></b></div>
+    <div class="prazo-cd" id="prazoCd" aria-live="off"></div>
+  </div>
+</div>
+<div class="top"><span id="dias"></span><a href="admin.html">painel do chefe</a></div>
+
+<div class="wrap">
+  <header id="hero">
+    <h1 data-bolao>BOLÃO DA GALERA</h1>
+    <p class="sub">6 números, uma galera inteira e zero plano B.</p>
+    <figure class="foto" style="margin-inline:0">
+      <div class="quadro">
+        <img class="base" id="fotoBase" alt="Foto do grupo do bolão">
+        <img class="rica" id="fotoRica" alt="O grupo em versão milionária">
+      </div>
+      <span class="stk s6">a gente após o sorteio</span>
+      <span class="stk s1">futuros milionários</span>
+      <span class="stk s2">pix ou tá fora</span>
+      <span class="stk s3">já gastaram o prêmio</span>
+      <span class="stk s4">dia 2 ninguém trabalha</span>
+      <span class="stk s5">dia do sorteio · nós</span>
+    </figure>
+    <div class="btns inl"><button id="rico" aria-pressed="false">ativar modo milionário</button></div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="sGente">–</b><span>tão dentro</span></div>
+    <div class="stat"><b id="sPagos">–</b><span>já pagaram</span></div>
+    <div class="stat"><b id="sFaltam">–</b><span>tão devendo</span></div>
+    <div class="stat"><b id="sValor">–</b><span>no cofre</span></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="barra"></i></div>
+</div>
+
+<div class="ticker" aria-hidden="true"><div id="tick"></div></div>
+
+<main class="wrap">
+  <p class="aviso" id="aviso" hidden></p>
+  <div class="grid">
+    <section class="card" aria-labelledby="hForm">
+      <div id="formBox">
+        <h2 id="hForm">entra no bolão</h2>
+        <p class="who" id="regra"></p>
+        <form id="form" novalidate>
+          <label for="nome">teu nome (do jeito que a galera te chama)</label>
+          <input id="nome" maxlength="60" autocomplete="name" required>
+
+          <div class="jt" role="group" aria-label="Escolher jogo">
+            <button type="button" data-j="0" aria-pressed="true">jogo 1</button>
+            <button type="button" data-j="1" aria-pressed="false">jogo 2</button>
+            <button type="button" data-j="2" aria-pressed="false">jogo 3</button>
+          </div>
+          <p class="who" id="contagem" aria-live="polite"></p>
+          <div class="vol" id="vol" role="group" aria-label="Números de 1 a 60"></div>
+          <div class="btns inl">
+            <button type="button" class="sec" id="surpresa">surpresinha</button>
+            <button type="button" class="sec" id="limpar">limpar este jogo</button>
+          </div>
+
+          <div class="resumo" id="resumo"></div>
+          <div class="btns"><button type="submit" id="enviar">tô dentro! cadastrar meus jogos</button></div>
+          <p class="msg" id="formMsg" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="ok-box" id="fechado" hidden>
+        <h2>inscrições encerradas</h2>
+        <p>o prazo acabou em <span class="dataPrazo"></span>. agora é torcer! se você já se cadastrou, confere ali embaixo se teu pagamento tá confirmado.</p>
+      </div>
+
+      <div class="ok-box" id="okBox" hidden>
+        <h2 id="okTitulo">tá dentro!</h2>
+        <p>teus jogos foram cadastrados. agora só falta o PIX ali do lado (ou logo abaixo, no celular).</p>
+        <div class="js" id="okJogos" style="justify-items:center"></div>
+        <div class="btns inl" style="justify-content:center"><button class="sec" id="outra">cadastrar outra cota</button></div>
+      </div>
+    </section>
+
+    <section class="card pix" aria-labelledby="hPix">
+      <h2 id="hPix">manda o pix</h2>
+      <div class="val" id="valor"></div>
+      <div class="who">por cota de 3 jogos</div>
+      <div id="qr" hidden></div>
+      <div class="key" id="chave">chave ainda não cadastrada</div>
+      <div class="who" id="recebedor"></div>
+      <div class="btns">
+        <button id="copiaCola" disabled>copiar pix copia e cola</button>
+        <button class="sec" id="copiaChave" disabled>copiar só a chave</button>
+      </div>
+      <p class="msg" id="copiado" aria-live="polite"></p>
+      <p class="note">app do banco → pix → copia e cola → confirma. depois manda o comprovante pro organizador. <strong>paga até <span class="dataPrazo"></span> às 23h59.</strong> sem pix, sem milhão.</p>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:20px" aria-labelledby="hLista">
+    <h2 id="hLista">quem tá dentro</h2>
+    <div class="tabs" role="group" aria-label="Filtrar">
+      <button data-f="todos" aria-pressed="true">todo mundo</button>
+      <button data-f="pagou" aria-pressed="false">pagaram</button>
+      <button data-f="falta" aria-pressed="false">devendo</button>
+    </div>
+    <ul id="lista"><li class="empty">carregando…</li></ul>
+  </section>
+</main>
+
+<footer><span data-bolao>BOLÃO DA GALERA</span> · se ganhar, divide igual. se perder, a gente nunca falou disso. jogue com responsabilidade.</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const {$,brl,sb,configurado,brcode,chave,copiar,bolas,diasPro,stats,carregar}=window.UT;
+const B=window.BOLAO;
+let pessoas=[], filtro='todos', atual=0;
+const jogos=[[],[],[]];
+
+/* topo */
+const d=diasPro();
+$('dias').textContent=d>0?'faltam '+d+' dias pro sorteio':(d===0?'o sorteio é hoje!':'sorteio já foi');
+const frases=['se ganhar ninguém trabalha dia 2','divisão justa, igual pizza','quem não pagou não reclama depois','a fé tá em dia, o pix nem tanto','já escolhi a cor da minha lancha','6 números e muita manifestação','o grupo vai virar holding','nada de sumir com o prêmio, hein','print disso aqui pra quando a gente ganhar'];
+$('tick').textContent=(frases.join('   ✦   ')+'   ✦   ').repeat(2);
+
+
+/* prazo final */
+const [py,pm,pd]=B.prazo.split('-').map(Number), FIM=new Date(py,pm-1,pd,23,59,59);
+const dSem=FIM.toLocaleDateString('pt-BR',{weekday:'long'}).split('-')[0];
+$('prazoData').textContent=dSem+', '+String(pd).padStart(2,'0')+'/'+String(pm).padStart(2,'0')+' às 23h59';
+document.querySelectorAll('.dataPrazo').forEach(e=>e.textContent=String(pd).padStart(2,'0')+'/'+String(pm).padStart(2,'0'));
+const fechou=()=>Date.now()>FIM.getTime();
+function contagem(){
+  const ms=FIM-Date.now();
+  if(ms<=0){$('prazoCd').textContent='encerrado';$('prazoBox').classList.add('fim');$('formBox').hidden=true;$('okBox').hidden=true;$('fechado').hidden=false;return}
+  const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;
+  $('prazoCd').textContent=d>0?'faltam '+d+(d>1?' dias':' dia')+' e '+h+'h':'últimas horas: '+h+'h '+String(m).padStart(2,'0')+'min';
+  $('prazoBox').classList.toggle('urgente',d<1);
+}
+contagem();setInterval(contagem,30000);
+
+/* fotos */
+$('fotoBase').src=B.foto;$('fotoRica').src=B.fotoMilionaria;
+
+/* modo milionário */
+for(let i=0;i<40;i++){
+  const e=document.createElement('span');
+  if(i%2){e.className='nota';e.textContent=['R$ 100','R$ 200','R$ 50'][i%3]}
+  else{e.className='conf';e.style.background=['#ffd23f','#ff3ea5','#34f5c5','#fff'][i%4]}
+  e.style.left=(Math.random()*96)+'%';e.style.animationDuration=(3+Math.random()*4)+'s';e.style.animationDelay=(-Math.random()*6)+'s';
+  $('chuva').append(e);
+}
+function modoRico(on){document.body.classList.toggle('rico',on);$('rico').setAttribute('aria-pressed',on);$('rico').textContent=on?'voltar pra realidade':'ativar modo milionário'}
+$('rico').onclick=()=>modoRico(!document.body.classList.contains('rico'));
+
+/* pix */
+function mostraValor(){
+  $('valor').textContent=brl(B.valor);
+  $('regra').textContent='cada cota custa '+brl(B.valor)+' e vale 3 jogos de 6 números. marca os números no volante, um jogo de cada vez.';
+}
+mostraValor();
+function mostraPix(){
+  mostraValor();
+  const code=brcode();
+  $('qr').textContent='';$('qr').hidden=!code;
+  $('copiaCola').disabled=!code;$('copiaChave').disabled=!code;
+  $('chave').textContent=code?B.pix.chave:'chave ainda não cadastrada';
+  $('recebedor').textContent=code&&B.pix.nome?'recebedor: '+B.pix.nome:'';
+  if(code&&window.QRCode) new QRCode($('qr'),{text:code,width:400,height:400,correctLevel:QRCode.CorrectLevel.M});
+}
+mostraPix();
+window.UT.carregarPix().then(()=>{mostraPix();stats(pessoas)}).catch(()=>{});
+$('copiaCola').onclick=()=>copiar(brcode(),$('copiado'));
+$('copiaChave').onclick=()=>copiar(chave(),$('copiado'));
+
+/* volante */
+const vol=$('vol');
+for(let n=1;n<=60;n++){
+  const b=document.createElement('button');b.type='button';b.textContent=String(n).padStart(2,'0');b.dataset.n=n;b.setAttribute('aria-pressed','false');
+  b.onclick=()=>marcar(n);vol.append(b);
+}
+const fmt=j=>[...j].sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(' ');
+function marcar(n){
+  const j=jogos[atual],i=j.indexOf(n);
+  if(i>=0)j.splice(i,1);
+  else if(j.length>=6){$('formMsg').textContent='esse jogo já tem 6 números. tira um antes de marcar outro.';return}
+  else j.push(n);
+  $('formMsg').textContent='';
+  if(j.length===6&&atual<2&&jogos[atual+1].length<6){setTimeout(()=>trocar(atual+1),350)}
+  pinta();
+}
+function trocar(i){atual=i;pinta()}
+document.querySelectorAll('.jt button').forEach(b=>b.onclick=()=>trocar(+b.dataset.j));
+$('surpresa').onclick=()=>{const s=new Set();while(s.size<6)s.add(1+Math.floor(Math.random()*60));jogos[atual]=[...s];pinta()};
+$('limpar').onclick=()=>{jogos[atual]=[];pinta()};
+function pinta(){
+  const j=jogos[atual];
+  vol.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',j.includes(+b.dataset.n)));
+  document.querySelectorAll('.jt button').forEach(b=>{const k=+b.dataset.j;b.setAttribute('aria-pressed',k===atual);b.classList.toggle('pronto',jogos[k].length===6)});
+  $('contagem').textContent='jogo '+(atual+1)+': '+j.length+' de 6 números'+(j.length===6?' ✓':'');
+  const r=$('resumo');r.textContent='';
+  jogos.forEach((g,k)=>{
+    const b=document.createElement('button');b.type='button';b.onclick=()=>trocar(k);
+    const s=document.createElement('span');s.textContent='jogo '+(k+1);b.append(s);
+    const bl=document.createElement('div');bl.className='balls';
+    const ord=[...g].sort((a,c)=>a-c);
+    for(let x=0;x<6;x++){const e=document.createElement('span');e.className='ball'+(ord[x]?'':' vazia');e.textContent=ord[x]?String(ord[x]).padStart(2,'0'):'·';bl.append(e)}
+    b.append(bl);r.append(b);
+  });
+}
+pinta();
+
+/* enviar */
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(fechou()){contagem();return}
+  const nome=$('nome').value.trim();
+  if(nome.length<2){$('formMsg').textContent='coloca teu nome aí.';$('nome').focus();return}
+  const falta=jogos.findIndex(g=>g.length!==6);
+  if(falta>=0){$('formMsg').textContent='o jogo '+(falta+1)+' ainda não tem 6 números.';trocar(falta);return}
+  if(!sb){$('formMsg').textContent='o site ainda não foi ligado ao banco de dados (config.js).';return}
+  $('enviar').disabled=true;$('formMsg').textContent='cadastrando…';
+  const lista=jogos.map(fmt);
+  const {error}=await sb.from('participantes').insert({nome,jogos:lista});
+  $('enviar').disabled=false;
+  if(error){$('formMsg').textContent='não deu pra cadastrar. tenta de novo daqui a pouco.';return}
+  $('formMsg').textContent='';
+  $('okTitulo').textContent='tá dentro, '+nome.split(' ')[0]+'!';
+  const ok=$('okJogos');ok.textContent='';lista.forEach(g=>ok.append(bolas(g)));
+  $('formBox').hidden=true;$('okBox').hidden=false;
+  modoRico(true);
+  jogos.forEach(g=>g.length=0);atual=0;pinta();
+  atualizar();
+});
+$('outra').onclick=()=>{$('okBox').hidden=true;$('formBox').hidden=false;$('nome').focus()};
+
+/* lista */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));lista()});
+function lista(){
+  const ul=$('lista');ul.textContent='';
+  const vis=pessoas.filter(p=>filtro==='todos'||(filtro==='pagou')===!!p.pago);
+  if(!vis.length){const li=document.createElement('li');li.className='empty';li.textContent=pessoas.length?(filtro==='falta'?'ninguém devendo. que orgulho.':'ninguém aqui ainda.'):'ninguém cadastrado ainda… sê o primeiro!';ul.append(li);return}
+  for(const p of vis){
+    const li=document.createElement('li');li.className='p';
+    const n=document.createElement('div');n.className='n';n.textContent=p.nome;
+    const c=document.createElement('span');c.className='chip '+(p.pago?'ok':'no');c.textContent=p.pago?'pagou ✓':'devendo 👀';
+    const box=document.createElement('div');box.className='js';(p.jogos||[]).forEach(g=>box.append(bolas(g)));
+    li.append(n,c,box);ul.append(li);
+  }
+}
+async function atualizar(){
+  if(!sb)return;
+  try{pessoas=await carregar();stats(pessoas);lista()}
+  catch(e){$('lista').textContent='';const li=document.createElement('li');li.className='empty';li.textContent='não deu pra carregar a lista. recarrega a página.';$('lista').append(li)}
+}
+if(!configurado){
+  $('aviso').hidden=false;$('aviso').textContent='site ainda não configurado: preencha o config.js com os dados do Supabase.';
+  stats([]);$('lista').textContent='';
+}else{
+  atualizar();setInterval(atualizar,30000);
+}
+}
+</script>
+</body>
+</html>

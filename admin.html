@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do chefe · Bolão da Galera</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="top"><a href="./">← voltar pro bolão</a><button class="sec" id="sair" hidden style="min-height:40px;padding:6px 12px;font-size:14px">sair</button></div>
+
+<main class="wrap">
+  <h1 style="font-size:clamp(34px,6vw,56px)">painel do chefe</h1>
+  <p class="aviso" id="aviso" hidden></p>
+
+  <section class="card" id="login" style="max-width:440px;margin-top:20px" hidden>
+    <h2>entrar</h2>
+    <form id="loginForm">
+      <label for="email">e-mail</label><input id="email" type="email" autocomplete="username" required>
+      <label for="senha">senha</label><input id="senha" type="password" autocomplete="current-password" required>
+      <div class="btns"><button type="submit">entrar</button></div>
+      <p class="msg" id="loginMsg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <div id="painel" hidden>
+    <div class="stats">
+      <div class="stat"><b id="sGente">–</b><span>cadastros</span></div>
+      <div class="stat"><b id="sPagos">–</b><span>pagaram</span></div>
+      <div class="stat"><b id="sFaltam">–</b><span>devendo</span></div>
+      <div class="stat"><b id="sValor">–</b><span>recebido</span></div>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barra"></i></div>
+
+    <section class="card" style="margin-top:20px" aria-labelledby="hPixAdm">
+      <h2 id="hPixAdm">pix e valor da cota</h2>
+      <p class="who">é o que aparece pra galera pagar. o valor da cota já vai dentro do PIX copia e cola e do QR Code.</p>
+      <form id="pixForm">
+        <div class="row">
+          <div><label for="pTipo">tipo de chave</label>
+            <select id="pTipo"><option value="cpf">CPF / CNPJ</option><option value="tel">Celular</option><option value="email">E-mail</option><option value="aleatoria">Chave aleatória</option></select></div>
+          <div><label for="pChave">chave pix</label><input id="pChave" autocomplete="off" maxlength="77" required></div>
+        </div>
+        <div class="row">
+          <div><label for="pValor">valor da cota (R$) · 3 jogos</label><input id="pValor" type="number" inputmode="decimal" min="1" max="1000" step="0.01" required></div>
+        </div>
+        <div class="row">
+          <div><label for="pNome">seu nome (como aparece no banco)</label><input id="pNome" maxlength="25" required></div>
+          <div><label for="pCidade">sua cidade</label><input id="pCidade" maxlength="15" required></div>
+        </div>
+        <div class="btns inl"><button type="submit">salvar pix e valor</button></div>
+        <p class="msg" id="pixMsg" aria-live="polite"></p>
+      </form>
+      <div class="pix" id="pixPrev" hidden style="position:static;margin-top:12px">
+        <p class="who">assim a galera vai ver (teste pagando 1 vez pra você mesmo):</p>
+        <div id="qr"></div>
+        <div class="btns inl" style="justify-content:center"><button class="sec" id="pixCopia">copiar pix copia e cola pra testar</button></div>
+        <p class="msg" id="pixCopiado" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:20px">
+      <h2>mandar no grupo</h2>
+      <div class="btns inl">
+        <button class="sec" id="zap">copiar resumo (cobrança)</button>
+        <button class="sec" id="todosJogos">copiar todos os jogos</button>
+      </div>
+      <p class="msg" id="zapMsg" aria-live="polite"></p>
+    </section>
+
+    <section class="card" style="margin-top:20px">
+      <h2>participantes</h2>
+      <div class="tabs" role="group" aria-label="Filtrar">
+        <button data-f="todos" aria-pressed="true">todo mundo</button>
+        <button data-f="pagou" aria-pressed="false">pagaram</button>
+        <button data-f="falta" aria-pressed="false">devendo</button>
+      </div>
+      <label for="busca">buscar nome</label><input id="busca" type="search" autocomplete="off">
+      <p class="msg" id="status" aria-live="polite"></p>
+      <ul id="lista"></ul>
+    </section>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const {$,brl,sb,configurado,bolas,stats,carregar,carregarPix,brcode}=window.UT;
+const B=window.BOLAO;
+let pessoas=[], filtro='todos', apagar=null;
+
+if(!configurado||!sb){$('aviso').hidden=false;$('aviso').textContent='site ainda não configurado: preencha o config.js com os dados do Supabase.'}
+else iniciar();
+
+async function iniciar(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(session) entrar(); else $('login').hidden=false;
+}
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('loginMsg').textContent='entrando…';
+  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
+  if(error){$('loginMsg').textContent='e-mail ou senha errados.';return}
+  $('senha').value='';$('loginMsg').textContent='';entrar();
+});
+$('sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+async function entrar(){
+  $('login').hidden=true;$('sair').hidden=false;
+  const {data:adm}=await sb.rpc('eh_admin');
+  if(!adm){$('aviso').hidden=false;$('aviso').textContent='essa conta não é organizadora. rode o comando do passo 4 do supabase.sql com o seu e-mail.';return}
+  $('painel').hidden=false;
+  carregaFormPix();
+  atualizar();setInterval(atualizar,30000);
+}
+
+
+/* pix */
+const pixValido=(t,k)=>{
+  if(t==='cpf') return /^(\d{11}|\d{14})$/.test(k.replace(/\D/g,''))||'CPF tem 11 números e CNPJ tem 14.';
+  if(t==='tel') return /^\d{10,13}$/.test(k.replace(/\D/g,''))||'celular com DDD, ex.: 11 91234-5678.';
+  if(t==='email') return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(k)||'e-mail inválido.';
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)||'chave aleatória tem o formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.';
+};
+function previaPix(){
+  const code=brcode();$('pixPrev').hidden=!code;$('qr').textContent='';
+  if(code&&window.QRCode) new QRCode($('qr'),{text:code,width:400,height:400,correctLevel:QRCode.CorrectLevel.M});
+}
+async function carregaFormPix(){
+  await carregarPix().catch(()=>{});
+  $('pValor').value=Number(B.valor).toFixed(2);
+  const p=B.pix||{};$('pTipo').value=p.tipo||'cpf';$('pChave').value=p.chave||'';$('pNome').value=p.nome||'';$('pCidade').value=p.cidade||'';
+  previaPix();
+}
+$('pixForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const novo={tipo:$('pTipo').value,chave:$('pChave').value.trim(),nome:$('pNome').value.trim(),cidade:$('pCidade').value.trim()};
+  const ok=pixValido(novo.tipo,novo.chave);
+  if(ok!==true){$('pixMsg').textContent=ok;$('pChave').focus();return}
+  if(!novo.nome||!novo.cidade){$('pixMsg').textContent='preenche nome e cidade.';return}
+  const valor=Math.round(Number(String($('pValor').value).replace(',','.'))*100)/100;
+  if(!(valor>=1&&valor<=1000)){$('pixMsg').textContent='valor da cota tem que ser entre R$ 1 e R$ 1.000.';$('pValor').focus();return}
+  $('pixMsg').textContent='salvando…';
+  const {data,error}=await sb.from('config').update({...novo,valor,atualizado:new Date().toISOString()}).eq('id',1).select('id');
+  if(error&&/valor/.test(error.message||'')){$('pixMsg').textContent='falta rodar o supabase.sql no Supabase.';return}
+  if(error&&/config/.test(error.message||'')){$('pixMsg').textContent='falta rodar o supabase.sql no Supabase.';return}
+  if(error||!data?.length){$('pixMsg').textContent='não deu pra salvar. tenta de novo.';return}
+  B.pix=novo;B.valor=valor;$('pixMsg').textContent='salvo ✓ já aparece no site.';previaPix();stats(pessoas);
+});
+$('pixCopia').onclick=()=>window.UT.copiar(brcode(),$('pixCopiado'));
+
+async function atualizar(){
+  try{pessoas=await carregar();stats(pessoas);render()}
+  catch(e){$('status').textContent='não deu pra carregar. recarrega a página.'}
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('busca').oninput=render;
+
+async function mudar(p,campos){
+  $('status').textContent='salvando…';
+  const {data,error}=await sb.from('participantes').update(campos).eq('id',p.id).select('id');
+  $('status').textContent=error||!data?.length?'não deu pra salvar. tenta de novo.':'';
+  atualizar();
+}
+async function remover(p){
+  $('status').textContent='removendo…';
+  const {error}=await sb.from('participantes').delete().eq('id',p.id);
+  $('status').textContent=error?'não deu pra remover.':'';
+  apagar=null;atualizar();
+}
+
+function render(){
+  const q=$('busca').value.trim().toLowerCase();
+  const vis=pessoas.filter(p=>(filtro==='todos'||(filtro==='pagou')===!!p.pago)&&(!q||p.nome.toLowerCase().includes(q)));
+  const ul=$('lista');ul.textContent='';
+  if(!vis.length){const li=document.createElement('li');li.className='empty';li.textContent='ninguém aqui.';ul.append(li);return}
+  for(const p of vis){
+    const li=document.createElement('li');li.className='p';
+    const n=document.createElement('div');n.className='n';n.textContent=p.nome;
+    const s=document.createElement('small');s.textContent='cadastrou em '+new Date(p.criado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});n.append(s);
+    const c=document.createElement('span');c.className='chip '+(p.pago?'ok':'no');c.textContent=p.pago?'pagou ✓':'devendo 👀';
+    const a=document.createElement('div');a.className='acts';
+    const t=document.createElement('button');t.className=p.pago?'sec':'';t.textContent=p.pago?'desmarcar':'marcar pago';t.onclick=()=>mudar(p,{pago:!p.pago});
+    const x=document.createElement('button');x.className='sec';x.textContent=apagar===p.id?'confirmar remoção':'remover';
+    x.onclick=()=>{if(apagar===p.id)remover(p);else{apagar=p.id;render()}};
+    a.append(t,x);
+    const box=document.createElement('div');box.className='js';(p.jogos||[]).forEach(g=>box.append(bolas(g)));
+    li.append(n,c,a,box);ul.append(li);
+  }
+}
+
+const ordem=()=>[...pessoas].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+$('zap').onclick=()=>{
+  const pg=ordem().filter(p=>p.pago).map(p=>'✅ '+p.nome),fl=ordem().filter(p=>!p.pago).map(p=>'👀 '+p.nome);
+  const txt='*'+B.nome+'* 💸\nCota: '+brl(B.valor)+' (3 jogos de 6 números)\nPIX: '+(B.pix.chave||'')+'\nCadastro: '+location.origin+'\n\nJá tão dentro ('+pg.length+'):\n'+pg.join('\n')+'\n\nTão devendo ('+fl.length+'):\n'+fl.join('\n')+'\n\nsem pix, sem milhão 🫡';
+  window.UT.copiar(txt,$('zapMsg'));
+};
+$('todosJogos').onclick=()=>{
+  const l=[];let k=0;
+  ordem().filter(p=>p.pago).forEach(p=>(p.jogos||[]).forEach(j=>l.push(String(++k).padStart(2,'0')+'. '+j+'  ('+p.nome+')')));
+  if(!l.length){$('zapMsg').textContent='nenhum jogo pago ainda.';return}
+  window.UT.copiar('*Jogos do '+B.nome+'* 🍀 (só de quem pagou)\n'+l.join('\n'),$('zapMsg'));
+};
+}
+</script>
+</body>
+</html>
